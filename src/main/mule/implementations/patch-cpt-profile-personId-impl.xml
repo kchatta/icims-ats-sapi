@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core" 
+	xmlns:http="http://www.mulesoft.org/schema/mule/http" 
+	xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" 
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" 
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
+	xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+
+	<flow name="patch-cpt-profile-personId-implementation-flow" doc:id="patch-cpt-profile-personId-impl">
+		<logger level="INFO" doc:name="Log Update Profile Start" doc:id="logUpdateProfileStart" 
+			message="#[vars.loggingIdentifier] PATCH /cpt/profile/{personId} - Updating person: #[attributes.uriParams.personId]"/>
+		<set-variable value="#[attributes.uriParams.personId]" doc:name="Save Person ID" doc:id="savePersonIdForUpdate" variableName="personId"/>
+		<set-variable value="#[payload]" doc:name="Save Request Payload" doc:id="saveRequestPayload" variableName="updatePayload"/>
+		<flow-ref doc:name="Get OAuth Token" doc:id="getOAuthTokenForUpdateProfile" name="get-icims-oauth-token-cached-subflow"/>
+		<set-payload value="#[vars.updatePayload]" doc:name="Restore Request Payload" doc:id="restoreRequestPayload" />
+		<http:request doc:name="Get Person From iCIMS" doc:id="8409c998-d349-4717-b872-18ac99e518c4" config-ref="iCIMS_API_Request_Config" path="#['${icims.api.basePath}/' ++ '${icims.api.customerId}' ++ '/people/' ++ vars.personId]" responseTimeout="${icims.api.timeout}" target="existingData">
+			<http:headers><![CDATA[#[output application/java
+---
+{
+	"Authorization" : vars.tokenType ++ " " ++ vars.accessToken,
+	"Accept" : "application/json"
+}]]]></http:headers>
+			<http:query-params ><![CDATA[#[output application/java
+---
+{
+	"fields" : "firstname,addresses,phones"
+}]]]></http:query-params>
+			<http:response-validator>
+				<http:success-status-code-validator values="200,404" />
+			</http:response-validator>
+		</http:request>
+		<ee:transform doc:name="Transform To iCIMS Update Request" doc:id="transformToIcimsUpdateRequest">
+			<ee:message>
+				<ee:set-payload resource="dwl/patch-person-request.dwl" />
+			</ee:message>
+		</ee:transform>
+		<logger level="DEBUG" doc:name="Log iCIMS Update Request" doc:id="logIcimsUpdateRequest" 
+			message="#[vars.loggingIdentifier] Update Request: #[payload]" category="${log.category}"/>
+		<choice doc:name="Choice" doc:id="checkIfPayloadEmpty">
+			<when expression="#[isEmpty(payload) or sizeOf(payload) == 0]">
+				<logger level="WARN" doc:name="Log No Fields To Update" doc:id="logNoFieldsToUpdate" 
+					message="#[vars.loggingIdentifier] No valid fields to update. Skipping iCIMS call."/>
+				<ee:transform doc:name="Build No Update Response" doc:id="buildNoUpdateResponse">
+					<ee:message>
+						<ee:set-payload resource="dwl/patch-person-empty-payload-response.dwl" />
+					</ee:message>
+					<ee:variables>
+						<ee:set-variable variableName="httpStatus"><![CDATA[400]]></ee:set-variable>
+					</ee:variables>
+				</ee:transform>
+			</when>
+			<otherwise>
+				<http:request method="PATCH" doc:name="Update Person In iCIMS" doc:id="updatePersonInIcims" 
+					config-ref="iCIMS_API_Request_Config" 
+					path="#['${icims.api.basePath}/' ++ '${icims.api.customerId}' ++ '/people/' ++ vars.personId]"
+					responseTimeout="${icims.api.timeout}">
+					<http:headers><![CDATA[#[output application/java
+---
+{
+	"Authorization" : vars.tokenType ++ " " ++ vars.accessToken,
+	"Content-Type" : "application/json"
+}]]]></http:headers>
+					<http:response-validator>
+						<http:success-status-code-validator values="200,204,400"/>
+					</http:response-validator>
+				</http:request>
+				<set-variable value="#[attributes.statusCode]" doc:name="Save Status Code" doc:id="saveStatusCode" variableName="httpStatusCode"/>
+				<set-variable value="#[payload]" doc:name="Save Response Payload" doc:id="saveResponsePayload" variableName="icimsResponse"/>
+				<set-variable value="#[attributes.headers.'x-warning' default &quot;&quot;]" doc:name="Warning Header" doc:id="e99b530a-5240-478a-9381-5d6229c5ef94" variableName="warningHeader"/>
+				<logger level="DEBUG" doc:name="Log iCIMS Update Response" doc:id="logIcimsUpdateResponse" 
+					message="#[vars.loggingIdentifier] iCIMS Status: #[vars.httpStatusCode]" category="${log.category}"/>
+				<choice doc:name="Check Status Code" doc:id="checkStatusCode">
+					<when expression='#[(vars.httpStatusCode == 204 or vars.httpStatusCode == 200) and vars.warningHeader == ""]'>
+						<logger level="INFO" doc:name="Log Update Success" doc:id="logUpdateProfileSuccess" 
+							message="#[vars.loggingIdentifier] Person updated successfully : #[vars.personId]"/>
+						<ee:transform doc:name="Transform To API Response" doc:id="transformUpdateToApiResponse">
+							<ee:message>
+								<ee:set-payload resource="dwl/patch-person-response.dwl" />
+							</ee:message>
+						</ee:transform>
+					</when>
+					<otherwise>
+						<logger level="ERROR" doc:name="Log Update Failure" doc:id="logUpdateFailure" 
+							message="#[vars.loggingIdentifier] iCIMS update failed with status #[vars.httpStatusCode]: #[vars.icimsResponse]"/>
+						<ee:transform doc:name="Build Error Response" doc:id="buildErrorResponse">
+							<ee:message>
+								<ee:set-payload resource="dwl/patch-person-error-response.dwl" />
+							</ee:message>
+							<ee:variables>
+								<ee:set-variable variableName="httpStatus"><![CDATA[400]]></ee:set-variable>
+							</ee:variables>
+						</ee:transform>
+					</otherwise>
+				</choice>
+			</otherwise>
+		</choice>
+	</flow>
+
+</mule>

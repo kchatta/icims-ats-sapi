@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:apikit="http://www.mulesoft.org/schema/mule/mule-apikit" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd  http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd  http://www.mulesoft.org/schema/mule/mule-apikit http://www.mulesoft.org/schema/mule/mule-apikit/current/mule-apikit.xsd  http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+    <flow name="api-main">
+        <http:listener path="${api.path}" config-ref="HTTP_Listener_Config">
+            <http:response statusCode="#[vars.httpStatus default 200]">
+                <http:headers><![CDATA[#[vars.outboundHeaders default {}]]]></http:headers>
+            </http:response>
+            <http:error-response statusCode="#[vars.httpStatus default 500]">
+                <http:body><![CDATA[#[payload]]]></http:body>
+                <http:headers><![CDATA[#[vars.outboundHeaders default {}]]]></http:headers>
+            </http:error-response>
+        </http:listener>
+        <apikit:router config-ref="icims-ats-sapi-config" />
+        <error-handler ref="common-default-exception-handler" />
+    </flow>
+    <flow name="patch:\cpt\profile\(personId):application\json:icims-ats-sapi-config">
+        <flow-ref doc:name="Track Inbound Request" doc:id="trackInboundPatchProfile" name="inbound-processingFlow" />
+        <flow-ref doc:name="Update Profile Implementation" doc:id="updateProfileImplementation" name="patch-cpt-profile-personId-implementation-flow" />
+        <flow-ref doc:name="Track Outbound Response" doc:id="trackOutboundPatchProfile" name="outbound-processingFlow" />
+    </flow>
+    <flow name="get:\cpt\profile:icims-ats-sapi-config">
+        <flow-ref doc:name="Track Inbound Request" doc:id="trackInboundSearchProfile" name="inbound-processingFlow" />
+        <flow-ref doc:name="Search Profile Implementation" doc:id="searchProfileImplementation" name="get-cpt-profile-implementation-flow" />
+        <flow-ref doc:name="Track Outbound Response" doc:id="trackOutboundSearchProfile" name="outbound-processingFlow" />
+    </flow>
+    <flow name="get:\health-check:icims-ats-sapi-config">
+        <flow-ref doc:name="Track Inbound Request" doc:id="trackInboundHealthCheck" name="inbound-processingFlow" />
+        <flow-ref doc:name="Health Check Implementation" doc:id="healthCheckImplementation" name="get-health-check-implementation-flow" />
+        <flow-ref doc:name="Track Outbound Response" doc:id="trackOutboundHealthCheck" name="outbound-processingFlow" />
+    </flow>
+    <flow name="get:\cpt\profile\(personId):icims-ats-sapi-config">
+        <flow-ref doc:name="Track Inbound Request" doc:id="trackInboundGetProfile" name="inbound-processingFlow" />
+        <flow-ref doc:name="Get Profile Implementation" doc:id="getProfileImplementation" name="get-cpt-profile-personId-implementation-flow" />
+        <flow-ref doc:name="Track Outbound Response" doc:id="trackOutboundGetProfile" name="outbound-processingFlow" />
+    </flow>
+    <flow name="post:\cpt\applicantworkflows:application\json:icims-ats-sapi-config">
+        <flow-ref doc:name="Track Inbound Request" doc:id="trackInboundLinkProfile" name="inbound-processingFlow" />
+        <flow-ref doc:name="Link Profile To Job Implementation" doc:id="linkProfileToJobImplementation" name="post-cpt-applicantworkflows-implementation-flow" />
+        <flow-ref doc:name="Track Outbound Response" doc:id="trackOutboundLinkProfile" name="outbound-processingFlow" />
+    </flow>
+    <flow name="post:\cpt\profile:application\json:icims-ats-sapi-config">
+        <flow-ref doc:name="Track Inbound Request" doc:id="trackInboundCreateProfile" name="inbound-processingFlow" />
+        <flow-ref doc:name="Create Profile Implementation" doc:id="createProfileImplementation" name="post-cpt-profile-implementation-flow" />
+        <flow-ref doc:name="Track Outbound Response" doc:id="trackOutboundCreateProfile" name="outbound-processingFlow" />
+    </flow>
+    <flow name="get:\cpt\job\(jobId):icims-ats-sapi-config">
+        <flow-ref doc:name="Track Inbound Request" doc:id="trackInboundGetJob" name="inbound-processingFlow" />
+        <flow-ref doc:name="Get Job Implementation" doc:id="getJobImplementation" name="get-cpt-job-jobId-implementation-flow" />
+        <flow-ref doc:name="Track Outbound Response" doc:id="trackOutboundGetJob" name="outbound-processingFlow" />
+    </flow>
+    <flow name="get:\cpt\applicantworkflows\(workflowId):icims-ats-sapi-config">
+        <flow-ref doc:name="Track Inbound Request" doc:id="trackInboundGetWorkflow" name="inbound-processingFlow" />
+        <flow-ref doc:name="Get Workflow Implementation" doc:id="getWorkflowImplementation" name="get-cpt-applicantworkflows-workflowId-implementation-flow" />
+        <flow-ref doc:name="Track Outbound Response" doc:id="trackOutboundGetWorkflow" name="outbound-processingFlow" />
+    </flow>
+</mule>

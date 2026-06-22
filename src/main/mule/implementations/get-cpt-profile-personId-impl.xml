@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core" 
+	xmlns:http="http://www.mulesoft.org/schema/mule/http" 
+	xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" 
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" 
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
+	xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+
+	<flow name="get-cpt-profile-personId-implementation-flow" doc:id="get-cpt-profile-personId-impl">
+		<logger level="INFO" doc:name="Log Get Profile Start" doc:id="logGetProfileByIdStart" 
+			message="#[vars.loggingIdentifier] GET /cpt/profile/{personId} - Retrieving person: #[attributes.uriParams.personId]"/>
+		<set-variable value="#[attributes.queryParams.fields]" doc:name="Save Fields" doc:id="3f672420-5860-4069-9473-a2365995196f" variableName="fields"/>
+		<set-variable value="#[attributes.uriParams.personId]" doc:name="Save Person ID" doc:id="savePersonId" variableName="personId" />
+		<flow-ref doc:name="Get OAuth Token" doc:id="getOAuthTokenForGetProfile" name="get-icims-oauth-token-cached-subflow"/>
+		<ee:transform doc:name="Set Fields Param" doc:id="setFieldsParameter">
+			<ee:message>
+			</ee:message>
+			<ee:variables>
+				<ee:set-variable resource="dwl/get-person-fields.dwl" variableName="fieldsParam" />
+			</ee:variables>
+		</ee:transform>
+		<logger level="DEBUG" doc:name="Log Fetch Request" doc:id="logFetchPersonRequest" 
+			message="#[vars.loggingIdentifier] Fetching person: #[vars.personId]" category="${log.category}"/>
+		<http:request doc:name="Get Person From iCIMS" doc:id="getPersonFromIcims" 
+			config-ref="iCIMS_API_Request_Config" 
+			path="#['${icims.api.basePath}/' ++ '${icims.api.customerId}' ++ '/people/' ++ vars.personId ++ vars.fieldsParam]"
+			responseTimeout="${icims.api.timeout}">
+			<http:headers><![CDATA[#[output application/java
+---
+{
+	"Authorization" : vars.tokenType ++ " " ++ vars.accessToken,
+	"Accept" : "application/json"
+}]]]></http:headers>
+			<http:response-validator>
+				<http:success-status-code-validator values="200,404"/>
+			</http:response-validator>
+		</http:request>
+		<set-variable value="#[attributes.statusCode]" doc:name="Save Status Code" doc:id="saveStatusCode" variableName="httpStatusCode"/>
+		<logger level="DEBUG" doc:name="Log Fetch Response" doc:id="logFetchPersonResponse" message="#[vars.loggingIdentifier] iCIMS Status: #[vars.httpStatusCode]" category="${log.category}" />
+		<choice doc:name="Check Status Code" doc:id="checkStatusCode" >
+			<when expression="#[vars.httpStatusCode == 200]">
+				<logger level="INFO" doc:name="Log Get Profile Success" doc:id="logGetProfileByIdSuccess" message="#[vars.loggingIdentifier] Person retrieved: #[vars.personId]" />
+				<ee:transform doc:name="Transform To API Response" doc:id="transformPersonToApiResponse">
+					<ee:message>
+						<ee:set-payload resource="dwl/get-person-response.dwl" />
+					</ee:message>
+				</ee:transform>
+			</when>
+			<otherwise>
+				<logger level="WARN" doc:name="Log Person Not Found" doc:id="logPersonNotFound" message="#[vars.loggingIdentifier] Person not found (404): #[vars.personId]" />
+				<ee:transform doc:name="Transform To Not Found Response" doc:id="transformToNotFoundResponse">
+					<ee:message>
+						<ee:set-payload resource="dwl/get-person-notfound-response.dwl" />
+					</ee:message>
+					<ee:variables>
+						<ee:set-variable variableName="httpStatus"><![CDATA[404]]></ee:set-variable>
+					</ee:variables>
+				</ee:transform>
+			</otherwise>
+		</choice>
+	</flow>
+
+</mule>

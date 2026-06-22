@@ -1,0 +1,8 @@
+{
+  "errors": [
+    {
+      "code": "VALIDATION_ERROR",
+      "message": "Invalid input data"
+    }
+  ]
+}

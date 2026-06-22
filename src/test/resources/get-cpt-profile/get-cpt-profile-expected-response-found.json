@@ -1,0 +1,12 @@
+{
+  "transactionId": "ed53610a-9dc1-4dad-90a7-e84f36b9a770",
+  "success": true,
+  "found": true,
+  "profile": {
+    "icimsSystemId": 122995,
+    "participantId": "",
+    "externalId": "E776421",
+    "starParticipantId": "E776421",
+    "email": "johny2.smith@email.com"
+  }
+}

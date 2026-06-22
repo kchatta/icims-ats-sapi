@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core" 
+	xmlns:http="http://www.mulesoft.org/schema/mule/http" 
+	xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" 
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" 
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
+	xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+
+	<flow name="get-cpt-profile-implementation-flow" doc:id="get-cpt-profile-impl">
+		<logger level="INFO" doc:name="Log Search Profile Start" doc:id="logSearchProfileStart" 
+			message="#[vars.loggingIdentifier] GET /cpt/profile - Searching person by email: #[attributes.queryParams.email default 'N/A']]"/>
+		<set-variable value="#[attributes.queryParams.email]" doc:name="Save Email Param" doc:id="saveEmailParam" variableName="emailParam"/>
+		<flow-ref doc:name="Get OAuth Token" doc:id="getOAuthTokenForSearchProfile" name="get-icims-oauth-token-cached-subflow"/>
+		<ee:transform doc:name="Build Search Request" doc:id="buildSearchRequest">
+			<ee:message>
+				<ee:set-payload resource="dwl/search-people-request.dwl" />
+			</ee:message>
+		</ee:transform>
+		<logger level="DEBUG" doc:name="Log Search Request" doc:id="logSearchRequest" 
+			message="#[vars.loggingIdentifier] Search Request: #[payload]" category="${log.category}"/>
+		<http:request method="POST" doc:name="Search People In iCIMS" doc:id="searchPeopleInIcims" 
+			config-ref="iCIMS_API_Request_Config" 
+			path="#['${icims.api.basePath}/' ++ '${icims.api.customerId}' ++ '/search/people']"
+			responseTimeout="${icims.api.timeout}">
+			<http:headers><![CDATA[#[output application/java
+---
+{
+	"Authorization" : vars.tokenType ++ " " ++ vars.accessToken,
+	"Content-Type" : "application/json"
+}]]]></http:headers>
+			<http:response-validator>
+				<http:success-status-code-validator values="200"/>
+			</http:response-validator>
+		</http:request>
+		<logger level="DEBUG" doc:name="Log Search Response" doc:id="logSearchResponse" 
+			message="#[vars.loggingIdentifier] Search Response: #[payload]" category="${log.category}"/>
+		<choice doc:name="Choice" doc:id="checkIfPersonFound">
+			<when expression="#[!isEmpty(payload.searchResults) and sizeOf(payload.searchResults) &gt; 0]">
+				<ee:transform doc:name="Extract Person ID" doc:id="extractPersonId">
+					<ee:message/>
+					<ee:variables>
+						<ee:set-variable resource="dwl/extract-person-id.dwl" variableName="personId"/>
+						<ee:set-variable resource="dwl/build-person-fields-query.dwl" variableName="fieldsParam"/>
+					</ee:variables>
+				</ee:transform>
+				<logger level="DEBUG" doc:name="Log Fetch Person Request" doc:id="logFetchPersonFromSearch" 
+					message="#[vars.loggingIdentifier] Fetching full profile for person: #[vars.personId]" category="${log.category}"/>
+				<http:request method="GET" doc:name="Get Person From iCIMS" doc:id="getPersonFromIcimsAfterSearch" 
+					config-ref="iCIMS_API_Request_Config" 
+					path="#['${icims.api.basePath}/' ++ '${icims.api.customerId}' ++ '/people/' ++ vars.personId ++ vars.fieldsParam]"
+					responseTimeout="${icims.api.timeout}">
+					<http:headers><![CDATA[#[output application/java
+---
+{
+	"Authorization" : vars.tokenType ++ " " ++ vars.accessToken,
+	"Accept" : "application/json"
+}]]]></http:headers>
+					<http:response-validator>
+						<http:success-status-code-validator values="200"/>
+					</http:response-validator>
+				</http:request>
+				<logger level="DEBUG" doc:name="Log Person Fetch Response" doc:id="logPersonFetchResponse" 
+					message="#[vars.loggingIdentifier] Person profile fetched successfully" category="${log.category}"/>
+				<ee:transform doc:name="Transform To API Response - Found" doc:id="transformSearchFoundResponse">
+					<ee:message>
+						<ee:set-payload resource="dwl/search-people-found-response.dwl" />
+					</ee:message>
+				</ee:transform>
+			</when>
+			<otherwise>
+				<logger level="INFO" doc:name="Log Person Not Found" doc:id="logPersonNotFound" 
+					message="#[vars.loggingIdentifier] Person not found in search results"/>
+				<ee:transform doc:name="Transform To API Response - Not Found" doc:id="transformSearchNotFoundResponse">
+					<ee:message>
+						<ee:set-payload resource="dwl/search-people-notfound-response.dwl" />
+					</ee:message>
+				</ee:transform>
+			</otherwise>
+		</choice>
+		<logger level="INFO" doc:name="Log Search Complete" doc:id="logSearchComplete" 
+			message="#[vars.loggingIdentifier] Search completed"/>
+	</flow>
+
+</mule>

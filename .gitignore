@@ -1,0 +1,28 @@
+# Mule Project Specific
+target/
+.mule/
+.classpath
+.project
+.settings/
+reports/     
+
+# Anypoint Studio Specific
+.metadata/
+*.bak
+*.tmp
+*.log
+*.zip
+*.jar
+
+# IDE Specific (e.g., Eclipse)
+.DS_Store
+Thumbs.db
+
+# Operating System Specific
+*.swp
+*~
+# Other
+# Add any other files or directories specific to your project
+# that should be ignored, e.g., local properties files:
+# src/main/resources/config.properties
+/bin/

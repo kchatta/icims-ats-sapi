@@ -1,0 +1,85 @@
+{
+  "field34112": "2026-01-23",
+  "field34753": "E776421",
+  "field34720": {
+    "id": "C34722",
+    "formattedvalue": "Member",
+    "value": "Member"
+  },
+  "firstname": "John",
+  "addresses": [
+    {
+      "addresscity": "Matawan",
+      "entry": 115262,
+      "addresszip": "07747",
+      "addresscounty": "Monmouth",
+      "addressstate": {
+        "id": "D41001033",
+        "abbrev": "NJ",
+        "value": "New Jersey"
+      },
+      "addresscountry": {
+        "id": "D41001",
+        "abbrev": "US",
+        "value": "United States"
+      },
+      "addresstype": {
+        "id": "D84002",
+        "formattedvalue": "Home",
+        "value": "Home"
+      },
+      "addressstreet1": "123 Main Street",
+      "primary": true
+    }
+  ],
+  "field34043": {
+    "id": "C34334",
+    "formattedvalue": "Certified Pharmacy Technician",
+    "value": "Certified Pharmacy Technician"
+  },
+  "phones": [
+    {
+      "phonetype": {
+        "id": "D83004",
+        "formattedvalue": "Mobile",
+        "value": "Mobile"
+      },
+      "entry": 132446,
+      "phonenumber": "908-123-4567",
+      "primary": true
+    }
+  ],
+  "field34370": "ABC123",
+  "externalid": "E776421",
+  "field34059": {
+    "id": "C34069",
+    "formattedvalue": "Completed",
+    "value": "Completed"
+  },
+  "field34058": "2026-01-23",
+  "lastname": "Smith",
+  "field28605": {
+    "id": "C33609",
+    "formattedvalue": "CPT Program",
+    "value": "CPT Program"
+  },
+  "folder": {
+    "id": "C34745",
+    "formattedvalue": "CPT:Candidate",
+    "value": "CPT:Candidate"
+  },
+  "field28837": {
+    "id": "C32665",
+    "formattedvalue": "Data Analyst",
+    "value": "Data Analyst"
+  },
+  "links": [
+    {
+      "rel": "self",
+      "title": "The current profile being viewed.",
+      "url": "https://api.icims.com/customers/11493/people/122995"
+    }
+  ],
+  "field34708": "2026-01-23",
+  "email": "johny2.smith@email.com"
+}

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd">
+    <flow name="inbound-processingFlow">
+		<set-variable value="#[attributes.headers.correlationId default uuid()]" doc:name="Set Correlation Id" doc:id="4830f6a7-9c6d-41a1-aaaf-a4954f1c4d37" variableName="correlationId"/>
+		<set-variable value="#[CorrelationId: vars.correlationId]" doc:name="Set Logging Identifier" doc:id="5058d6b8-ca3d-4438-a469-ee7555f37a9a" variableName="loggingIdentifier"/>
+
+        <ee:transform doc:name="Input Metadata" doc:id="01ffcb5b-3317-48e0-86cd-5cf9c579c6cc" >
+			<ee:message >
+			</ee:message>
+			<ee:variables >
+				<ee:set-variable variableName="inputMetadata"><![CDATA[%dw 2.0
+output application/json
+---
+{
+	(if(!isEmpty(attributes.queryParams))
+		QueryParams: attributes.queryParams
+		else {}
+	),
+	(if(!isEmpty(attributes.uriParams))
+		URIParams: attributes.uriParams
+		else {}
+	),
+	(if(isEmpty(payload))
+		{}
+	 else	
+		InputPayload: payload
+	)
+} ]]></ee:set-variable>
+			</ee:variables>
+		</ee:transform>
+		<logger level="INFO" doc:name="Start Logger" doc:id="363d05b2-d6bd-48a4-945f-59516f8dcdb8" message="#[vars.loggingIdentifier] #[attributes.maskedRequestPath] Processing Started." />
+		<logger level="DEBUG" doc:name="Debug Log Payload" doc:id="48bd32a7-6d96-4251-9350-dc787d34784a" message="#[vars.loggingIdentifier] Request MetaData: #[vars.inputMetadata]" category="${log.category}"/>
+		<remove-variable doc:name="Remove Metadata" doc:id="9434c956-5b62-46ba-a194-281399aeaa2d" variableName="inputMetadata"/>
+    </flow>
+
+</mule>

@@ -1,0 +1,9 @@
+{
+  "errors": [
+    {
+      "code": "VALIDATION_ERROR",
+      "message": "Invalid update data"
+    }
+  ],
+  "warnings": []
+}

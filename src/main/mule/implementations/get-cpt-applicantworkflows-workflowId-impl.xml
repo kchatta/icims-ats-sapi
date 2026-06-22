@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core" 
+	xmlns:http="http://www.mulesoft.org/schema/mule/http" 
+	xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" 
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" 
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
+	xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+
+	<flow name="get-cpt-applicantworkflows-workflowId-implementation-flow" doc:id="get-cpt-applicantworkflows-workflowId-impl">
+		<logger level="INFO" doc:name="Log Get Workflow Start" doc:id="logGetWorkflowByIdStart" 
+			message="#[vars.loggingIdentifier] GET /cpt/applicantworkflows/{workflowId} - Retrieving workflow: #[attributes.uriParams.workflowId]"/>
+		<set-variable value="#[attributes.queryParams.fields]" doc:name="Save Fields" doc:id="saveFields" variableName="fields"/>
+		<set-variable value="#[attributes.uriParams.workflowId]" doc:name="Save Workflow ID" doc:id="saveWorkflowId" variableName="workflowId" />
+		<flow-ref doc:name="Get OAuth Token" doc:id="getOAuthTokenForGetWorkflow" name="get-icims-oauth-token-cached-subflow"/>
+		<ee:transform doc:name="Set Fields Param" doc:id="setFieldsParameter">
+			<ee:message>
+			</ee:message>
+			<ee:variables>
+				<ee:set-variable resource="dwl/get-workflow-fields.dwl" variableName="fieldsParam" />
+			</ee:variables>
+		</ee:transform>
+		<logger level="DEBUG" doc:name="Log Fetch Request" doc:id="logFetchWorkflowRequest" 
+			message="#[vars.loggingIdentifier] Fetching workflow: #[vars.workflowId]" category="${log.category}"/>
+		<http:request doc:name="Get Workflow From iCIMS" doc:id="getWorkflowFromIcims" 
+			config-ref="iCIMS_API_Request_Config" 
+			path="#['${icims.api.basePath}/' ++ '${icims.api.customerId}' ++ '/applicantworkflows/' ++ vars.workflowId ++ vars.fieldsParam]"
+			responseTimeout="${icims.api.timeout}">
+			<http:headers><![CDATA[#[output application/java
+---
+{
+	"Authorization" : vars.tokenType ++ " " ++ vars.accessToken,
+	"Accept" : "application/json"
+}]]]></http:headers>
+			<http:response-validator>
+				<http:success-status-code-validator values="200,404"/>
+			</http:response-validator>
+		</http:request>
+		<set-variable value="#[attributes.statusCode]" doc:name="Save Status Code" doc:id="saveStatusCode" variableName="httpStatusCode"/>
+		<logger level="DEBUG" doc:name="Log Fetch Response" doc:id="logFetchWorkflowResponse" message="#[vars.loggingIdentifier] iCIMS Status: #[vars.httpStatusCode]" category="${log.category}" />
+		<choice doc:name="Check Status Code" doc:id="checkStatusCode" >
+			<when expression="#[vars.httpStatusCode == 200]">
+				<logger level="INFO" doc:name="Log Get Workflow Success" doc:id="logGetWorkflowByIdSuccess" message="#[vars.loggingIdentifier] Workflow retrieved: #[vars.workflowId]" />
+				<ee:transform doc:name="Transform To API Response" doc:id="transformWorkflowToApiResponse">
+					<ee:message>
+						<ee:set-payload resource="dwl/get-workflow-response.dwl" />
+					</ee:message>
+				</ee:transform>
+			</when>
+			<otherwise>
+				<logger level="WARN" doc:name="Log Workflow Not Found" doc:id="logWorkflowNotFound" message="#[vars.loggingIdentifier] Workflow not found (404): #[vars.workflowId]" />
+				<ee:transform doc:name="Transform To Not Found Response" doc:id="transformToNotFoundResponse">
+					<ee:message>
+						<ee:set-payload resource="dwl/get-workflow-notfound-response.dwl" />
+					</ee:message>
+					<ee:variables>
+						<ee:set-variable variableName="httpStatus"><![CDATA[404]]></ee:set-variable>
+					</ee:variables>
+				</ee:transform>
+			</otherwise>
+		</choice>
+	</flow>
+
+</mule>

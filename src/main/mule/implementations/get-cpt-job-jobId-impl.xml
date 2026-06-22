@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core" 
+	xmlns:http="http://www.mulesoft.org/schema/mule/http" 
+	xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" 
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" 
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
+	xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+
+	<flow name="get-cpt-job-jobId-implementation-flow" doc:id="get-cpt-job-jobId-impl">
+		<logger level="INFO" doc:name="Log Get Job Start" doc:id="logGetJobByIdStart" 
+			message="#[vars.loggingIdentifier] GET /cpt/job/{jobId} - Retrieving job: #[attributes.uriParams.jobId]"/>
+		<set-variable value="#[attributes.queryParams.fields]" doc:name="Save Fields" doc:id="saveFields" variableName="fields"/>
+		<set-variable value="#[attributes.uriParams.jobId]" doc:name="Save Job ID" doc:id="saveJobId" variableName="jobId" />
+		<flow-ref doc:name="Get OAuth Token" doc:id="getOAuthTokenForGetJob" name="get-icims-oauth-token-cached-subflow"/>
+		<ee:transform doc:name="Set Fields Param" doc:id="setFieldsParameter">
+			<ee:message>
+			</ee:message>
+			<ee:variables>
+				<ee:set-variable resource="dwl/get-job-fields.dwl" variableName="fieldsParam" />
+			</ee:variables>
+		</ee:transform>
+		<logger level="DEBUG" doc:name="Log Fetch Request" doc:id="logFetchJobRequest" 
+			message="#[vars.loggingIdentifier] Fetching job: #[vars.jobId]" category="${log.category}"/>
+		<http:request doc:name="Get Job From iCIMS" doc:id="getJobFromIcims" 
+			config-ref="iCIMS_API_Request_Config" 
+			path="#['${icims.api.basePath}/' ++ '${icims.api.customerId}' ++ '/jobs/' ++ vars.jobId ++ vars.fieldsParam]"
+			responseTimeout="${icims.api.timeout}">
+			<http:headers><![CDATA[#[output application/java
+---
+{
+	"Authorization" : vars.tokenType ++ " " ++ vars.accessToken,
+	"Accept" : "application/json"
+}]]]></http:headers>
+			<http:response-validator>
+				<http:success-status-code-validator values="200,404"/>
+			</http:response-validator>
+		</http:request>
+		<set-variable value="#[attributes.statusCode]" doc:name="Save Status Code" doc:id="saveStatusCode" variableName="httpStatusCode"/>
+		<logger level="DEBUG" doc:name="Log Fetch Response" doc:id="logFetchJobResponse" message="#[vars.loggingIdentifier] iCIMS Status: #[vars.httpStatusCode]" category="${log.category}" />
+		<choice doc:name="Check Status Code" doc:id="checkStatusCode" >
+			<when expression="#[vars.httpStatusCode == 200]">
+				<logger level="INFO" doc:name="Log Get Job Success" doc:id="logGetJobByIdSuccess" message="#[vars.loggingIdentifier] Job retrieved: #[vars.jobId]" />
+				<ee:transform doc:name="Transform To API Response" doc:id="transformJobToApiResponse">
+					<ee:message>
+						<ee:set-payload resource="dwl/get-job-response.dwl" />
+					</ee:message>
+				</ee:transform>
+			</when>
+			<otherwise>
+				<logger level="WARN" doc:name="Log Job Not Found" doc:id="logJobNotFound" message="#[vars.loggingIdentifier] Job not found (404): #[vars.jobId]" />
+				<ee:transform doc:name="Transform To Not Found Response" doc:id="transformToNotFoundResponse">
+					<ee:message>
+						<ee:set-payload resource="dwl/get-job-notfound-response.dwl" />
+					</ee:message>
+					<ee:variables>
+						<ee:set-variable variableName="httpStatus"><![CDATA[404]]></ee:set-variable>
+					</ee:variables>
+				</ee:transform>
+			</otherwise>
+		</choice>
+	</flow>
+
+</mule>

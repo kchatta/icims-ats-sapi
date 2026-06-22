@@ -1,0 +1,9 @@
+{
+    "minMuleVersion": "4.6.0",
+    "javaSpecificationVersions": ["1.8"],
+    "secureProperties": [
+    	"MULE_SECURE_PROPERTIES_KEY",
+        "anypoint.platform.client_secret",
+        "secure::cloudhub.password"
+    ]
+}

@@ -1,0 +1,44 @@
+{
+    "field28558": "2013-06-10 11:59 PM",
+    "field28480": "2026-01-23",
+    "field28476": "2026-01-23",
+    "field28475": "2026-01-23",
+    "associatedprofile": {
+        "profile": "https://api.icims.com/customers/11493/people/122978",
+        "id": 122978,
+        "value": "John Smith"
+    },
+    "links": [
+        {
+            "rel": "self",
+            "title": "The current profile being viewed.",
+            "url": "https://api.icims.com/customers/11493/applicantworkflows/315003"
+        },
+        {
+            "rel": "self",
+            "title": "The base profile of this workflow.",
+            "url": "https://api.icims.com/customers/11493/jobs/60042"
+        },
+        {
+            "rel": "self",
+            "title": "The associated profile of this workflow.",
+            "url": "https://api.icims.com/customers/11493/people/122978"
+        }
+    ],
+    "source": "Optional",
+    "baseprofile": {
+        "profile": "https://api.icims.com/customers/11493/jobs/60042",
+        "id": 60042,
+        "value": "Patient Care Coordinator/Manager (PCC/PCM)"
+    },
+    "field28478": "test",
+    "status": {
+        "id": "C34727",
+        "formattedvalue": "CPT - MyTEF Submitted",
+        "value": "CPT - MyTEF Submitted"
+    },
+    "field28477": 85000,
+    "field28511": {
+    	"value": "Positive"
+    } 
+}

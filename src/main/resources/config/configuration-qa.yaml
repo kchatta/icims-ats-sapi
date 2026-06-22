@@ -1,0 +1,64 @@
+api.autodiscovery.id: "20780647"
+api.path: /icims-ats-sapi/v1/*
+
+icims.oauth:
+  host: "login.icims.com"
+  port: "443"
+  basePath: "/oauth/token"
+  clientId: "38RedrmN9SjV1tTjCplHLI3PqVPh3KMP"
+  clientSecret: "![XrBqjqh5m6AWwXv+HEUkYfRWtwpzE4yjHAR1WJuuFIf6cE+F+00g5GD8MacwgTXyewo9EU9AXyodTWtyO380seMSn4El9B/yMu9jastrycQ=]"
+  audience: "https://api.icims.com/v1/"
+
+icims.api:
+  host: "api.icims.com"
+  port: "443"
+  basePath: "/customers"
+  customerId: "11493"
+  timeout: "120000"
+
+icims.fields:
+  participantId: "field28359"
+  starParticipantId: "field34753"
+  cptProgram: "field34043"
+  primaryJobTitle: "field28837"
+  expectedCompletionDate: "field34058"
+  programOutcomeDate: "field34708"
+  programStatus: "field34059"
+  referralSource: "field28605"
+  licenseDate: "field34112"
+  licenseNumber: "field34370"
+  1199MemberOrCommunityParticipant: "field34720"
+  # Job custom fields
+  jobEcJsfJobTitle: "field25496"
+  jobRequisitionNumbers: "field25503"
+  jobRequisitionJobTitle: "field25495"
+  jobEmploymentType: "field28396"
+  jobWorkShift: "field28402"
+  jobWorkDays: "field25443"
+  jobHoursPerWeek: "field25442"
+  jobCollectiveBargaining: "field25444"
+  # Applicant workflow custom fields
+  workflowReferralResumeSentDate: "field28480"
+  workflowInterviewDate: "field28558"
+  workflowEmployerFeedbackDate: "field28475"
+  workflowHireDate: "field28476"
+  workflowSalary: "field28477"
+  workflowHoursPerWeek: "field28478"
+  workflowCandidateFeedback: "field28511"
+
+stores:
+  keystore:
+    keypassword: "![9H5pDkRQswxppPmSO79fBA==]"
+    password: "![9H5pDkRQswxppPmSO79fBA==]"
+  truststore:
+    password: "![9H5pDkRQswxppPmSO79fBA==]"
+
+cloudhub:
+  username: "SalesforceMulesoft_DL_1199funds"
+  password: "![42m9o72QVK4pRtTL0scytA==]"
+
+domain: "icims-ats-sapi"
+environment:
+  id: "d5d3abfb-668d-40fe-b20d-47924ff2c391"
+  type: "qa"
+  

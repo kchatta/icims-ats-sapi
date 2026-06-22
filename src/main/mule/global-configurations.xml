@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:api-gateway="http://www.mulesoft.org/schema/mule/api-gateway" xmlns:apikit="http://www.mulesoft.org/schema/mule/mule-apikit" xmlns:cloudhub="http://www.mulesoft.org/schema/mule/cloudhub" xmlns:db="http://www.mulesoft.org/schema/mule/db" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns:os="http://www.mulesoft.org/schema/mule/os" xmlns:secure-properties="http://www.mulesoft.org/schema/mule/secure-properties" xmlns:tls="http://www.mulesoft.org/schema/mule/tls" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation=" http://www.mulesoft.org/schema/mule/api-gateway http://www.mulesoft.org/schema/mule/api-gateway/current/mule-api-gateway.xsd  http://www.mulesoft.org/schema/mule/tls http://www.mulesoft.org/schema/mule/tls/current/mule-tls.xsd http://www.mulesoft.org/schema/mule/secure-properties http://www.mulesoft.org/schema/mule/secure-properties/current/mule-secure-properties.xsd http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd  http://www.mulesoft.org/schema/mule/mule-apikit http://www.mulesoft.org/schema/mule/mule-apikit/current/mule-apikit.xsd  http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd http://www.mulesoft.org/schema/mule/os http://www.mulesoft.org/schema/mule/os/current/mule-os.xsd http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd http://www.mulesoft.org/schema/mule/cloudhub http://www.mulesoft.org/schema/mule/cloudhub/current/mule-cloudhub.xsd">
+    <http:listener-config name="HTTP_Listener_Config" doc:name="HTTP Listener Config" doc:id="httpListenerConfig" basePath="/">
+        <http:listener-connection host="${http.host}" port="${https.port}" protocol="HTTPS" tlsContext="TLS_Keystore" />
+    </http:listener-config>
+    <apikit:config name="icims-ats-sapi-config" api="resource::edcd3823-1693-4c12-8ef3-14e857aef443:icims-ats-sapi:1.0.7:raml:zip:icims-ats-sapi.raml" outboundHeadersMapName="outboundHeaders" httpStatusVarName="httpStatus" />
+    <tls:context name="TLS_Keystore" doc:name="TLS Keystore Context" doc:id="tlsKeystoreContext">
+        <tls:key-store type="jks" path="keys/${MULE_ENV}/keystore.jks" keyPassword="${secure::stores.keystore.keypassword}" password="${secure::stores.keystore.password}" />
+    </tls:context>
+    <http:request-config name="iCIMS_OAuth_Request_Config" doc:name="iCIMS OAuth Request Config" doc:id="icimsOauthRequestConfig">
+        <http:request-connection protocol="HTTPS" host="${icims.oauth.host}" port="${icims.oauth.port}" />
+    </http:request-config>
+    <http:request-config name="iCIMS_API_Request_Config" doc:name="iCIMS API Request Config" doc:id="icimsApiRequestConfig">
+        <http:request-connection protocol="HTTPS" host="${icims.api.host}" port="${icims.api.port}" />
+    </http:request-config>
+    <ee:object-store-caching-strategy name="iCIMS_Token_Caching_Strategy" doc:name="iCIMS Token Caching Strategy" doc:id="icimsTokenCachingStrategy" keyGenerationExpression="#['${cache.icims.token.key}']">
+        <os:private-object-store alias="iCIMS_Token_Store" maxEntries="${cache.icims.token.maxEntries}" entryTtl="${cache.icims.token.ttl}" entryTtlUnit="${cache.icims.token.ttlUnit}" />
+    </ee:object-store-caching-strategy>
+    <api-gateway:autodiscovery apiId="${api.autodiscovery.id}" doc:name="API Autodiscovery" doc:id="apiAutodiscovery" flowRef="api-main" ignoreBasePath="true" />
+    <import doc:name="Import Error Handler" doc:id="importErrorHandler" file="common-error-handler.xml" />
+    <configuration-properties doc:name="Common Configuration Properties" doc:id="commonConfigurationProperties" file="config/configuration-common.yaml" />
+    <secure-properties:config name="Secure_Properties_Config_common" doc:name="Secure Properties Config Common" doc:id="securePropertiesConfigCommon" file="config/configuration-common.yaml" key="${MULE_SECURE_PROPERTIES_KEY}" />
+    <configuration-properties doc:name="Environment Configuration Properties" doc:id="environmentConfigurationProperties" file="config/configuration-${MULE_ENV}.yaml" />
+    <secure-properties:config name="Secure_Properties_Config" doc:name="Secure Properties Config" doc:id="securePropertiesConfig" file="config/configuration-${MULE_ENV}.yaml" key="${MULE_SECURE_PROPERTIES_KEY}" />
+</mule>

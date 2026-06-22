@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xmlns:munit="http://www.mulesoft.org/schema/mule/munit" 
+	xmlns:munit-tools="http://www.mulesoft.org/schema/mule/munit-tools"
+	xmlns:apikit="http://www.mulesoft.org/schema/mule/mule-apikit"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns="http://www.mulesoft.org/schema/mule/core" 
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xsi:schemaLocation="
+		http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+		http://www.mulesoft.org/schema/mule/munit http://www.mulesoft.org/schema/mule/munit/current/mule-munit.xsd
+		http://www.mulesoft.org/schema/mule/munit-tools http://www.mulesoft.org/schema/mule/munit-tools/current/mule-munit-tools.xsd
+		http://www.mulesoft.org/schema/mule/mule-apikit http://www.mulesoft.org/schema/mule/mule-apikit/current/mule-apikit.xsd
+		http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd">
+
+	<munit:config name="get-cpt-profile-test-suite.xml" />
+	
+	<munit:test name="get-cpt-profile-test-success-person-found" doc:id="get-cpt-profile-test-success-person-found">
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="API Kit router" doc:id="mockApikitRouter" processor="apikit:router">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute whereValue="icims-ats-sapi-config" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-call flow="get:\cpt\profile:icims-ats-sapi-config" />
+			</munit-tools:mock-when>
+			<munit-tools:mock-when doc:name="OAuth Token Request" doc:id="mockOAuthRequest" processor="http:request">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute whereValue="requestOauthTokenFromIcims" attributeName="doc:id" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:payload value='#["{\"access_token\":\"test-access-token-12345\",\"token_type\":\"Bearer\",\"expires_in\":3600}"]' />
+					<munit-tools:attributes value="#[{statusCode: 200, headers: {'Content-Type': 'application/json'}}]" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+			<munit-tools:mock-when doc:name="Search People Request" doc:id="mockSearchPeopleRequest" processor="http:request">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute whereValue="searchPeopleInIcims" attributeName="doc:id" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return >
+					<munit-tools:payload value='#[readUrl("classpath://get-cpt-profile/icims-search-response-found.json", "text/plain")]' mediaType="application/json" />
+					<munit-tools:attributes value="#[{statusCode: 200, headers: {'Content-Type': 'application/json'}}]" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+			<munit-tools:mock-when doc:name="Get Person Request" doc:id="mockGetPersonRequest" processor="http:request">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute whereValue="getPersonFromIcimsAfterSearch" attributeName="doc:id" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return >
+					<munit-tools:payload value='#[readUrl("classpath://get-cpt-profile/icims-person-response.json", "text/plain")]' mediaType="application/json" />
+					<munit-tools:attributes value="#[{statusCode: 200, headers: {'Content-Type': 'application/json'}}]" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<munit:set-event doc:name="Set Event" doc:id="237ddad0-677d-4a68-b822-f14c088cd090">
+				<munit:variables>
+					<munit:variable key="correlationId" value="ed53610a-9dc1-4dad-90a7-e84f36b9a770" />
+				</munit:variables>
+			</munit:set-event>
+			<flow-ref doc:name="api-main" doc:id="api-main-flow-ref" name="api-main"/>
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that doc:name="Assert that" doc:id="b16c1257-3424-4392-a98f-4ceb1bf0e6e4" expression="#[payload]" is="#[MunitTools::notNullValue()]"/>
+		</munit:validation>
+	</munit:test>
+
+	<munit:test name="get-cpt-profile-test-success-person-not-found" doc:id="get-cpt-profile-test-success-person-not-found">
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="API Kit router" doc:id="mockApikitRouter" processor="apikit:router">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute whereValue="icims-ats-sapi-config" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-call flow="get:\cpt\profile:icims-ats-sapi-config" />
+			</munit-tools:mock-when>
+			<munit-tools:mock-when doc:name="OAuth Token Request" doc:id="mockOAuthRequest" processor="http:request">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute whereValue="requestOauthTokenFromIcims" attributeName="doc:id" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:payload value='#["{\"access_token\":\"test-access-token-12345\",\"token_type\":\"Bearer\",\"expires_in\":3600}"]' />
+					<munit-tools:attributes value="#[{statusCode: 200, headers: {'Content-Type': 'application/json'}}]" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+			<munit-tools:mock-when doc:name="Search People Request" doc:id="mockSearchPeopleRequest" processor="http:request">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute whereValue="searchPeopleInIcims" attributeName="doc:id" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return >
+					<munit-tools:payload value='#[readUrl("classpath://get-cpt-profile/icims-search-response-notfound.json", "text/plain")]' mediaType="application/json" />
+					<munit-tools:attributes value="#[{statusCode: 200, headers: {'Content-Type': 'application/json'}}]" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<munit:set-event doc:name="Set Event" doc:id="75951b79-9973-4271-9664-0d49dd11e59b">
+				<munit:variables>
+					<munit:variable key="correlationId" value="ed53610a-9dc1-4dad-90a7-e84f36b9a770" />
+				</munit:variables>
+			</munit:set-event>
+			<flow-ref doc:name="api-main" doc:id="api-main-flow-ref" name="api-main"/>
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that doc:name="Assert that" doc:id="40fa1e4b-7c64-4129-b1ed-24635388db4e" is="#[MunitTools::notNullValue()]" expression="#[payload]"/>
+		</munit:validation>
+	</munit:test>
+
+</mule>

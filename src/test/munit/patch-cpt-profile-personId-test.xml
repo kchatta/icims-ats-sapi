@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xmlns:munit="http://www.mulesoft.org/schema/mule/munit" 
+	xmlns:munit-tools="http://www.mulesoft.org/schema/mule/munit-tools"
+	xmlns:apikit="http://www.mulesoft.org/schema/mule/mule-apikit"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns="http://www.mulesoft.org/schema/mule/core" 
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xsi:schemaLocation="
+		http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+		http://www.mulesoft.org/schema/mule/munit http://www.mulesoft.org/schema/mule/munit/current/mule-munit.xsd
+		http://www.mulesoft.org/schema/mule/munit-tools http://www.mulesoft.org/schema/mule/munit-tools/current/mule-munit-tools.xsd
+		http://www.mulesoft.org/schema/mule/mule-apikit http://www.mulesoft.org/schema/mule/mule-apikit/current/mule-apikit.xsd
+		http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd">
+
+	<munit:config name="patch-cpt-profile-personId-test-suite.xml" />
+	
+	<munit:test name="patch-cpt-profile-personId-test-success" doc:id="patch-cpt-profile-personId-test-success">
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="API Kit router" doc:id="mockApikitRouter" processor="apikit:router">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute whereValue="icims-ats-sapi-config" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:payload value='#[readUrl("classpath://patch-cpt-profile-personId/patch-cpt-profile-personId-request.json", "application/json")]' />
+				</munit-tools:then-return>
+				<munit-tools:then-call flow="patch:\cpt\profile\(personId):application\json:icims-ats-sapi-config" />
+			</munit-tools:mock-when>
+			<munit-tools:mock-when doc:name="OAuth Token Request" doc:id="mockOAuthRequest" processor="http:request">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute whereValue="requestOauthTokenFromIcims" attributeName="doc:id" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:payload value='#["{\"access_token\":\"test-access-token-12345\",\"token_type\":\"Bearer\",\"expires_in\":3600}"]' />
+					<munit-tools:attributes value="#[{statusCode: 200, headers: {'Content-Type': 'application/json'}}]" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+			<munit-tools:mock-when doc:name="Get Profile" doc:id="006c523d-45c3-4eab-8954-e76c370bce13" processor="http:request">
+				<munit-tools:with-attributes >
+					<munit-tools:with-attribute whereValue="Get Person From iCIMS" attributeName="doc:name" />
+				</munit-tools:with-attributes>
+			</munit-tools:mock-when>
+			<munit-tools:mock-when doc:name="Update Person Request" doc:id="mockUpdatePersonRequest" processor="http:request">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute whereValue="updatePersonInIcims" attributeName="doc:id" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:payload value="#['']" />
+					<munit-tools:attributes value="#[{statusCode: 204, headers: {'Content-Type': 'application/json'}}]" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<set-payload value='#[readUrl("classpath://patch-cpt-profile-personId/patch-cpt-profile-personId-request.json", "application/json")]' doc:name="Set Request Payload" doc:id="setRequestPayload" />
+			<flow-ref doc:name="api-main" doc:id="api-main-flow-ref" name="api-main"/>
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that doc:name="Assert update profile success" doc:id="assert-update-profile-success" 
+				expression="#[payload.success]" 
+				is="#[MunitTools::equalTo(true)]" 
+				message="Update profile success assertion failed"/>
+			<munit-tools:assert-that doc:name="Assert update profile message" doc:id="assert-update-profile-message" 
+				expression="#[payload.message]" 
+				is="#[MunitTools::equalTo('Resource updated successfully')]" 
+				message="Update profile message assertion failed"/>
+			<munit-tools:assert-that doc:name="Assert update profile transactionId" doc:id="assert-update-profile-transactionId" 
+				expression="#[payload.transactionId != null]" 
+				is="#[MunitTools::equalTo(true)]" 
+				message="Update profile transactionId assertion failed"/>
+		</munit:validation>
+	</munit:test>
+
+	<munit:test name="patch-cpt-profile-personId-test-empty-payload" doc:id="patch-cpt-profile-personId-test-empty-payload">
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="API Kit router" doc:id="mockApikitRouter" processor="apikit:router">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute whereValue="icims-ats-sapi-config" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:payload value='#[readUrl("classpath://patch-cpt-profile-personId/patch-cpt-profile-personId-request-empty.json", "application/json")]' />
+				</munit-tools:then-return>
+				<munit-tools:then-call flow="patch:\cpt\profile\(personId):application\json:icims-ats-sapi-config" />
+			</munit-tools:mock-when>
+			<munit-tools:mock-when doc:name="Get Profile" doc:id="01127081-77b7-4ad0-9786-99830acbca90" processor="http:request">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute whereValue="Get Person From iCIMS" attributeName="doc:name" />
+				</munit-tools:with-attributes>
+			</munit-tools:mock-when>
+			<munit-tools:mock-when doc:name="Update Person Request" doc:id="4c67ad08-7ffc-4b35-8ab6-d6d9b6c1a032" processor="http:request" >
+				<munit-tools:with-attributes >
+					<munit-tools:with-attribute whereValue="updatePersonInIcims" attributeName="doc:id" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return >
+					<munit-tools:payload value="#['']" />
+					<munit-tools:attributes value="#[{statusCode: 204, headers: {'Content-Type': 'application/json'}}]" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<set-payload value='#[readUrl("classpath://patch-cpt-profile-personId/patch-cpt-profile-personId-request-empty.json", "application/json")]' doc:name="Set Request Payload" doc:id="setRequestPayload" />
+			<flow-ref doc:name="api-main" doc:id="api-main-flow-ref" name="api-main"/>
+		</munit:execution>
+	</munit:test>
+
+</mule>

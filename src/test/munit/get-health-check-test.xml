@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xmlns:munit="http://www.mulesoft.org/schema/mule/munit" 
+	xmlns:munit-tools="http://www.mulesoft.org/schema/mule/munit-tools"
+	xmlns:apikit="http://www.mulesoft.org/schema/mule/mule-apikit"
+	xmlns="http://www.mulesoft.org/schema/mule/core" 
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xsi:schemaLocation="
+		http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+		http://www.mulesoft.org/schema/mule/munit http://www.mulesoft.org/schema/mule/munit/current/mule-munit.xsd
+		http://www.mulesoft.org/schema/mule/munit-tools http://www.mulesoft.org/schema/mule/munit-tools/current/mule-munit-tools.xsd
+		http://www.mulesoft.org/schema/mule/mule-apikit http://www.mulesoft.org/schema/mule/mule-apikit/current/mule-apikit.xsd">
+
+	<munit:config name="get-health-check-test-suite.xml" />
+	
+	<munit:test name="get-health-check-test-success" doc:id="get-health-check-test-success">
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="API Kit router" doc:id="mockApikitRouter" processor="apikit:router">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute whereValue="icims-ats-sapi-config" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-call flow="get:\health-check:icims-ats-sapi-config" />
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<flow-ref doc:name="api-main" doc:id="api-main-flow-ref" name="api-main"/>
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that doc:name="Assert health check response" doc:id="assert-health-check-response" 
+				expression="#[payload.apiName]" 
+				is="#[MunitTools::equalTo('icims-ats-sapi')]" 
+				message="Health check apiName assertion failed"/>
+			<munit-tools:assert-that doc:name="Assert health check status" doc:id="assert-health-check-status" 
+				expression="#[payload.status]" 
+				is="#[MunitTools::equalTo('UP')]" 
+				message="Health check status assertion failed"/>
+			<munit-tools:assert-that doc:name="Assert health check transactionId" doc:id="assert-health-check-transactionId" 
+				expression="#[payload.transactionId != null]" 
+				is="#[MunitTools::equalTo(true)]" 
+				message="Health check transactionId assertion failed"/>
+			<munit-tools:assert-that doc:name="Assert health check timestamp" doc:id="assert-health-check-timestamp" 
+				expression="#[payload.timestamp != null]" 
+				is="#[MunitTools::equalTo(true)]" 
+				message="Health check timestamp assertion failed"/>
+		</munit:validation>
+	</munit:test>
+
+</mule>

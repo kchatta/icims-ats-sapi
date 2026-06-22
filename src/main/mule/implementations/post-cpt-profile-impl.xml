@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core" 
+	xmlns:http="http://www.mulesoft.org/schema/mule/http" 
+	xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" 
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" 
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
+	xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+
+	<flow name="post-cpt-profile-implementation-flow" doc:id="post-cpt-profile-impl">
+		<logger level="INFO" doc:name="Log Create Profile Start" doc:id="logCreateProfileStart" 
+			message="#[vars.loggingIdentifier] POST /cpt/profile - Creating person profile in iCIMS"/>
+		<set-variable value="#[payload]" doc:name="Save Request Payload" doc:id="saveRequestPayload" variableName="createPayload"/>
+		<flow-ref doc:name="Get OAuth Token" doc:id="getOAuthTokenForCreateProfile" name="get-icims-oauth-token-cached-subflow"/>
+		<set-payload value="#[vars.createPayload]" doc:name="Restore Request Payload" doc:id="restoreRequestPayload"/>
+		<ee:transform doc:name="Transform To iCIMS Person Request" doc:id="transformToIcimsPersonRequest">
+			<ee:message>
+				<ee:set-payload resource="dwl/post-person-request.dwl" />
+			</ee:message>
+		</ee:transform>
+		<logger level="DEBUG" doc:name="Log iCIMS Create Request" doc:id="logIcimsCreateRequest" 
+			message="#[vars.loggingIdentifier] iCIMS Request: #[payload]" category="${log.category}"/>
+		<http:request method="POST" doc:name="Create Person In iCIMS" doc:id="createPersonInIcims" 
+			config-ref="iCIMS_API_Request_Config" 
+			path="#['${icims.api.basePath}/' ++ '${icims.api.customerId}' ++ '/people']"
+			responseTimeout="${icims.api.timeout}">
+			<http:headers><![CDATA[#[output application/java
+---
+{
+	"Authorization" : vars.tokenType ++ " " ++ vars.accessToken,
+	"Content-Type" : "application/json"
+}]]]></http:headers>
+			<http:response-validator>
+				<http:success-status-code-validator values="200,201,400"/>
+			</http:response-validator>
+		</http:request>
+		<set-variable value="#[attributes.statusCode]" doc:name="Save Status Code" doc:id="saveStatusCode" variableName="httpStatusCode"/>
+		<set-variable value="#[attributes.headers.'content-length']" doc:name="Save Content Length" doc:id="saveContentLength" variableName="contentLength"/>
+		<logger level="DEBUG" doc:name="Log iCIMS Create Response" doc:id="logIcimsCreateResponse" 
+			message="#[vars.loggingIdentifier] iCIMS Status: #[vars.httpStatusCode], Content-Length: #[vars.contentLength]" category="${log.category}"/>
+		<choice doc:name="Check Status Code" doc:id="checkStatusCode">
+			<when expression="#[vars.httpStatusCode == 201]">
+				<ee:transform doc:name="Extract System ID From Location" doc:id="extractSystemIdFromLocation">
+					<ee:message/>
+					<ee:variables>
+						<ee:set-variable resource="dwl/extract-location-id.dwl" variableName="systemId"/>
+					</ee:variables>
+				</ee:transform>
+				<choice doc:name="Check Content Length" doc:id="checkContentLength">
+					<when expression="#[vars.contentLength == '0']">
+						<logger level="INFO" doc:name="Log Create Complete Success" doc:id="logCreateCompleteSuccess" 
+							message="#[vars.loggingIdentifier] Person created successfully."/>
+						<ee:transform doc:name="Transform To Success Response" doc:id="transformToSuccessResponse">
+							<ee:message>
+								<ee:set-payload resource="dwl/post-person-response.dwl" />
+							</ee:message>
+							<ee:variables>
+								<ee:set-variable variableName="httpStatus"><![CDATA[201]]></ee:set-variable>
+							</ee:variables>
+						</ee:transform>
+					</when>
+					<otherwise>
+						<set-variable value="#[payload]" doc:name="Save Response Payload" doc:id="saveResponsePayload" variableName="icimsResponse"/>
+						<logger level="WARN" doc:name="Log Create With Issues" doc:id="logCreateWithIssues" 
+							message="#[vars.loggingIdentifier] Person created but response has content: #[vars.icimsResponse]"/>
+						<ee:transform doc:name="Transform To API Response With Warnings" doc:id="transformToApiResponseWithWarnings">
+							<ee:message>
+								<ee:set-payload resource="dwl/post-person-warning-response.dwl" />
+							</ee:message>
+							<ee:variables>
+								<ee:set-variable variableName="httpStatus"><![CDATA[201]]></ee:set-variable>
+							</ee:variables>
+						</ee:transform>
+					</otherwise>
+				</choice>
+			</when>
+			<otherwise>
+				<logger level="ERROR" doc:name="Log Create Failure" doc:id="logCreateFailure" 
+					message="#[vars.loggingIdentifier] iCIMS create failed with status #[vars.httpStatusCode]"/>
+				<ee:transform doc:name="Build Error Response" doc:id="buildErrorResponse">
+					<ee:message>
+						<ee:set-payload resource="dwl/post-person-error-response.dwl" />
+					</ee:message>
+					<ee:variables>
+						<ee:set-variable variableName="httpStatus"><![CDATA[400]]></ee:set-variable>
+					</ee:variables>
+				</ee:transform>
+			</otherwise>
+		</choice>
+	</flow>
+
+</mule>

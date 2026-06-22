@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core" 
+	xmlns:http="http://www.mulesoft.org/schema/mule/http" 
+	xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" 
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" 
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
+	xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+
+	<sub-flow name="get-icims-oauth-token-cached-subflow" doc:id="getIcimsOauthTokenCachedSubflow">
+		<logger level="DEBUG" doc:name="Log OAuth Request" doc:id="logOauthTokenRequest" 
+			message="#[vars.loggingIdentifier default 'System'] Requesting iCIMS OAuth token (cached if available)"/>
+		
+		<ee:cache doc:name="Cache OAuth Token" doc:id="cacheOauthToken" cachingStrategy-ref="iCIMS_Token_Caching_Strategy">
+			<logger level="DEBUG" doc:name="Log Token Generation" doc:id="logNewTokenGeneration" 
+				message="#[vars.loggingIdentifier default 'System'] Generating new OAuth token from iCIMS"/>
+			
+			<ee:transform doc:name="Build OAuth Request Payload" doc:id="buildOauthRequestPayload">
+				<ee:message>
+					<ee:set-payload resource="dwl/oauth-token-request.dwl" />
+				</ee:message>
+			</ee:transform>
+			
+			<http:request method="POST" doc:name="Request OAuth Token From iCIMS" doc:id="requestOauthTokenFromIcims" 
+				config-ref="iCIMS_OAuth_Request_Config" path="${icims.oauth.basePath}">
+				<http:headers><![CDATA[#[output application/java
+---
+{
+	"content-type" : "application/x-www-form-urlencoded"
+}]]]></http:headers>
+				<http:response-validator>
+					<http:success-status-code-validator values="200,201"/>
+				</http:response-validator>
+			</http:request>
+			
+			<logger level="INFO" doc:name="Log Token Acquired" doc:id="logOauthTokenAcquired" 
+				message="#[vars.loggingIdentifier default 'System'] OAuth token acquired successfully and cached for 24 hours"/>
+		</ee:cache>
+		
+		<ee:transform doc:name="Extract Token Variables" doc:id="extractTokenVariables">
+			<ee:message>
+			</ee:message>
+			<ee:variables>
+				<ee:set-variable variableName="accessToken"><![CDATA[%dw 2.0
+output application/java
+---
+payload.access_token]]></ee:set-variable>
+				<ee:set-variable variableName="tokenType"><![CDATA[%dw 2.0
+output application/java
+---
+payload.token_type default "Bearer"]]></ee:set-variable>
+			</ee:variables>
+		</ee:transform>
+		
+	</sub-flow>
+
+</mule>

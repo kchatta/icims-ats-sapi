@@ -1,0 +1,56 @@
+{
+    "jobid": "2026-61616",
+    "field25503": "REQ-1234",
+    "folder": {
+        "id": "C34026",
+        "formattedvalue": "CPT",
+        "value": "CPT"
+    },
+    "hiringmanager": {
+        "profile": "https://api.icims.com/customers/11493/people/114",
+        "id": 114,
+        "value": "John Doe"
+    },
+    "jobtitle": "Test CPT Workflow",
+    "field25495": {
+        "value": "CPT Coordinator"
+    },
+    "links": [
+        {
+            "rel": "self",
+            "title": "The current profile being viewed.",
+            "url": "https://api.icims.com/customers/11493/jobs/61616"
+        }
+    ],
+    "joblocation": {
+        "companyid": 66,
+        "address": "https://api.icims.com/customers/11493/companies/66/fields/addresses/42",
+        "id": 42,
+        "value": "1199SEIU Employment Center - New York - 498 7th Ave  New York, New York 10018 United States "
+    },
+    "numberofpositions": 3,
+    "field25496": {
+        "value": "CPT Job Title"
+    },
+    "field25443": {
+        "value": "Mon-Fri"
+    },
+    "field25442": "40",
+    "field25444": {
+        "value": "Yes"
+    },
+    "field28396": {
+        "value": "Full-Time"
+    },
+    "field28402": {
+        "value": "Morning"
+    },
+    "positiontype": {
+        "value": "Day Shift"
+    },
+    "recruiter": {
+        "value": "Jane Smith"
+    },
+    "minimumsalary": 50000,
+    "maximumsalary": 70000
+}

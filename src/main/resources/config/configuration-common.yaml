@@ -1,0 +1,20 @@
+http:
+  host: "0.0.0.0"
+https:
+  port: "8081"
+connection.timeout: "180000"
+
+api:
+  name: "icims-ats-sapi"
+
+log:
+  category: "com.log.payload.icims"
+
+cache:
+  icims:
+    token:
+      key: "icims_oauth_token"
+      maxEntries: "100"
+      ttl: "86400"
+      ttlUnit: "SECONDS"
+  

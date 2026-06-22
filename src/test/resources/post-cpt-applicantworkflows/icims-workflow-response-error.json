@@ -1,0 +1,8 @@
+{
+  "errors": [
+    {
+      "errorMessage": "Workflow with this data already exists.",
+      "errorCode": 16
+    }
+  ]
+}

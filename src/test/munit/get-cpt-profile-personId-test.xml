@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xmlns:munit="http://www.mulesoft.org/schema/mule/munit" 
+	xmlns:munit-tools="http://www.mulesoft.org/schema/mule/munit-tools"
+	xmlns:apikit="http://www.mulesoft.org/schema/mule/mule-apikit"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns="http://www.mulesoft.org/schema/mule/core" 
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xsi:schemaLocation="
+		http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+		http://www.mulesoft.org/schema/mule/munit http://www.mulesoft.org/schema/mule/munit/current/mule-munit.xsd
+		http://www.mulesoft.org/schema/mule/munit-tools http://www.mulesoft.org/schema/mule/munit-tools/current/mule-munit-tools.xsd
+		http://www.mulesoft.org/schema/mule/mule-apikit http://www.mulesoft.org/schema/mule/mule-apikit/current/mule-apikit.xsd
+		http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd">
+
+	<munit:config name="get-cpt-profile-personId-test-suite.xml" />
+	
+	<munit:test name="get-cpt-profile-personId-test-success" doc:id="get-cpt-profile-personId-test-success">
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="API Kit router" doc:id="mockApikitRouter" processor="apikit:router">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute whereValue="icims-ats-sapi-config" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:attributes value='#[{uriParams: {personId: "12345"}}]' />
+				</munit-tools:then-return>
+				<munit-tools:then-call flow="get:\cpt\profile\(personId):icims-ats-sapi-config" />
+			</munit-tools:mock-when>
+			<munit-tools:mock-when doc:name="OAuth Token Request" doc:id="mockOAuthRequest" processor="http:request">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute whereValue="requestOauthTokenFromIcims" attributeName="doc:id" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:payload value='#["{\"access_token\":\"test-access-token-12345\",\"token_type\":\"Bearer\",\"expires_in\":3600}"]' />
+					<munit-tools:attributes value="#[{statusCode: 200, headers: {'Content-Type': 'application/json'}}]" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+			<munit-tools:mock-when doc:name="Get Person Request" doc:id="mockGetPersonRequest" processor="http:request">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute whereValue="getPersonFromIcims" attributeName="doc:id" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return >
+					<munit-tools:payload value='#[readUrl("classpath://get-cpt-profile-personId/icims-person-response.json","text/plain")]' mediaType="application/json" />
+					<munit-tools:attributes value="#[{statusCode: 200, headers: {'Content-Type': 'application/json'}}]" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<flow-ref doc:name="api-main" doc:id="api-main-flow-ref" name="api-main"/>
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that doc:name="Assert profile personId transactionId" doc:id="assert-profile-personId-transactionId" 
+				expression="#[payload.transactionId != null]" 
+				is="#[MunitTools::equalTo(true)]" 
+				message="Get profile by personId transactionId assertion failed"/>
+		</munit:validation>
+	</munit:test>
+
+	<munit:test name="get-cpt-profile-personId-test-not-found" doc:id="get-cpt-profile-personId-test-not-found">
+		<munit:behavior>
+			<munit-tools:mock-when doc:name="API Kit router" doc:id="mockApikitRouter" processor="apikit:router">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute whereValue="icims-ats-sapi-config" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:attributes value='#[{uriParams: {personId: "12345"}}]' />
+				</munit-tools:then-return>
+				<munit-tools:then-call flow="get:\cpt\profile\(personId):icims-ats-sapi-config" />
+			</munit-tools:mock-when>
+			<munit-tools:mock-when doc:name="OAuth Token Request" doc:id="mockOAuthRequest" processor="http:request">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute whereValue="requestOauthTokenFromIcims" attributeName="doc:id" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return>
+					<munit-tools:payload value='#["{\"access_token\":\"test-access-token-12345\",\"token_type\":\"Bearer\",\"expires_in\":3600}"]' />
+					<munit-tools:attributes value="#[{statusCode: 200, headers: {'Content-Type': 'application/json'}}]" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+			<munit-tools:mock-when doc:name="Get Person Request" doc:id="mockGetPersonRequest" processor="http:request">
+				<munit-tools:with-attributes>
+					<munit-tools:with-attribute whereValue="getPersonFromIcims" attributeName="doc:id" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return >
+					<munit-tools:payload value='#[readUrl("classpath://get-cpt-profile-personId/icims-person-response-empty.json", "text/plain")]' mediaType="application/json" />
+					<munit-tools:attributes value="#[{statusCode: 404, headers: {'Content-Type': 'application/json'}}]" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution>
+			<flow-ref doc:name="api-main" doc:id="api-main-flow-ref-notfound" name="api-main"/>
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-that doc:name="Assert profile personId notfound success" doc:id="assert-profile-personId-notfound-success" 
+				expression="#[payload.success]" 
+				is="#[MunitTools::equalTo(false)]" 
+				message="Get profile by personId not found success assertion failed"/>
+			<munit-tools:assert-that doc:name="Assert profile personId notfound message" doc:id="assert-profile-personId-notfound-message" 
+				expression="#[payload.message]" 
+				is="#[MunitTools::equalTo('Person not found')]" 
+				message="Get profile by personId not found message assertion failed"/>
+			<munit-tools:assert-that doc:name="Assert profile personId notfound transactionId" doc:id="assert-profile-personId-notfound-transactionId" 
+				expression="#[payload.transactionId != null]" 
+				is="#[MunitTools::equalTo(true)]" 
+				message="Get profile by personId not found transactionId assertion failed"/>
+		</munit:validation>
+	</munit:test>
+
+</mule>
